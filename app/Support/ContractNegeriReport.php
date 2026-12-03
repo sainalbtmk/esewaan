@@ -191,28 +191,24 @@ class ContractNegeriReport
      */
     public static function chronologyLines(RentalContract $contract, Collection $activityLogs): array
     {
-        /** @var list<array{at: int, text: string}> $entries */
+        /** @var list<array{day: int, rank: int, at: int, text: string}> $entries */
         $entries = [];
 
         foreach ($contract->processLogs as $log) {
-            $text = self::formatLine($log->tarikh_tindakan, self::processLogText($log), false);
+            $raw = self::processLogText($log);
+            $text = self::formatLine($log->tarikh_tindakan, $raw, false);
 
             if ($text !== '') {
-                $entries[] = [
-                    'at' => $log->tarikh_tindakan?->startOfDay()->getTimestamp() ?? 0,
-                    'text' => $text,
-                ];
+                $entries[] = self::chronologyEntry($log->tarikh_tindakan, $raw, $text, false);
             }
         }
 
         foreach ($activityLogs as $log) {
-            $text = self::formatLine($log->created_at, (string) $log->description, true);
+            $raw = (string) $log->description;
+            $text = self::formatLine($log->created_at, $raw, true);
 
             if ($text !== '') {
-                $entries[] = [
-                    'at' => $log->created_at?->getTimestamp() ?? 0,
-                    'text' => $text,
-                ];
+                $entries[] = self::chronologyEntry($log->created_at, $raw, $text, true);
             }
         }
 
@@ -230,14 +226,16 @@ class ContractNegeriReport
                 continue;
             }
 
-            $entries[] = [
-                'at' => $parsed->copy()->startOfDay()->getTimestamp(),
-                'text' => self::formatLine($parsed, $label, false),
-            ];
+            $text = self::formatLine($parsed, $label, false);
+
+            if ($text !== '') {
+                $entries[] = self::chronologyEntry($parsed, $label, $text, false);
+            }
         }
 
         usort($entries, function (array $left, array $right): int {
-            return [$left['at'], $left['text']] <=> [$right['at'], $right['text']];
+            return [$left['day'], $left['rank'], $left['at'], $left['text']]
+                <=> [$right['day'], $right['rank'], $right['at'], $right['text']];
         });
 
         $lines = [];
@@ -251,6 +249,151 @@ class ContractNegeriReport
         }
 
         return $lines;
+    }
+
+    /**
+     * @return array{day: int, rank: int, at: int, text: string}
+     */
+    private static function chronologyEntry(?Carbon $date, string $raw, string $text, bool $hasTime): array
+    {
+        $moment = $date?->copy();
+
+        if ($moment !== null && $hasTime) {
+            $moment = $moment->timezone(config('app.timezone'));
+        }
+
+        return [
+            'day' => $moment?->copy()->startOfDay()->getTimestamp() ?? 0,
+            'rank' => self::chronologyRank($raw),
+            'at' => $moment?->getTimestamp() ?? 0,
+            'text' => $text,
+        ];
+    }
+
+    /**
+     * Sequence used by Perincian Proses Cawangan Pembangunan within one day.
+     */
+    private static function chronologyRank(string $text): int
+    {
+        if (preg_match('/Draf langkah tindakan (\d+)/', $text, $matches) === 1) {
+            return self::proceedStepRank((int) $matches[1]) - 1;
+        }
+
+        if (preg_match('/Langkah tindakan (\d+)/', $text, $matches) === 1 && str_contains($text, 'disimpan')) {
+            return self::proceedStepRank((int) $matches[1]);
+        }
+
+        if (str_contains($text, 'Draf permohonan premis ') || str_contains($text, 'Maklumat permohonan premis ')) {
+            return 20;
+        }
+
+        if (str_contains($text, 'dicipta daripada kontrak sedia ada')) {
+            return 30;
+        }
+
+        if (str_contains($text, 'dicipta.')) {
+            return 5;
+        }
+
+        if (str_contains($text, 'dihantar kepada Ibu Pejabat untuk semakan')) {
+            return 50;
+        }
+
+        if (str_contains($text, 'Checklist JRP bagi premis ')) {
+            return 60;
+        }
+
+        $checklistRank = self::checklistRank($text);
+
+        if ($checklistRank !== null) {
+            return $checklistRank;
+        }
+
+        if (str_contains($text, 'diteruskan ke penyediaan draf perjanjian')) {
+            return 90;
+        }
+
+        if (preg_match('/Semakan PUU (\d+)/', $text, $matches) === 1) {
+            $base = 200 + ((max(1, (int) $matches[1]) - 1) * 2);
+
+            if (str_contains($text, 'Draf perjanjian') && str_contains($text, 'dimuat naik')) {
+                return $base;
+            }
+
+            if (str_contains($text, 'dibatalkan') || str_contains($text, 'diluluskan')) {
+                return $base + 1;
+            }
+        }
+
+        if (str_contains($text, 'diluluskan tanpa pindaan')) {
+            return 280;
+        }
+
+        if (str_contains($text, 'Pengesahan draf negeri')) {
+            return 300;
+        }
+
+        if (str_contains($text, 'dikembalikan kepada Cawangan Pembangunan')) {
+            return 310;
+        }
+
+        if (str_contains($text, 'Pengesahan draf Ibu Pejabat')) {
+            return 320;
+        }
+
+        if (str_contains($text, 'dihantar kepada Negeri untuk mati setem')) {
+            return 330;
+        }
+
+        if (str_contains($text, 'Pengesahan mati setem negeri')) {
+            return 340;
+        }
+
+        if (str_contains($text, 'dihantar ke Ibu Pejabat selepas mati setem')) {
+            return 350;
+        }
+
+        if (str_contains($text, 'Pengesahan mati setem Ibu Pejabat')) {
+            return 360;
+        }
+
+        if (str_contains($text, 'diselesaikan oleh Ibu Pejabat')) {
+            return 370;
+        }
+
+        return 500;
+    }
+
+    private static function proceedStepRank(int $step): int
+    {
+        return match ($step) {
+            1 => 10,
+            2 => 15,
+            3 => 40,
+            4 => 42,
+            default => 45,
+        };
+    }
+
+    private static function checklistRank(string $text): ?int
+    {
+        $ranks = [
+            HqJrpChecklist::KP => 61,
+            HqJrpChecklist::MOF => 62,
+            HqJrpChecklist::AADK_RECEIVE_MOF_COMMENTS => 63,
+            HqJrpChecklist::EPU => 64,
+            HqJrpChecklist::AADK_RECEIVE_EPU_COMMENTS => 65,
+            HqJrpChecklist::AADK_SUBMIT_BPH => 70,
+            HqJrpChecklist::AADK_RECEIVE_BPH_APPROVAL => 80,
+        ];
+
+        foreach (HqJrpChecklist::definitions() as $key => $label) {
+            if (str_contains($text, $label)) {
+                return $ranks[$key] ?? 65;
+            }
+        }
+
+        return null;
     }
 
     private static function processLogText(ProcessLog $log): string

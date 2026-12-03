@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\Premise;
 use App\Models\ProcessLog;
 use App\Models\RentalContract;
@@ -185,6 +186,84 @@ test('admin hq can generate laporan kontrak mengikut negeri', function () {
         ]);
 
     expect($response->viewData('report')['rows']->pluck('id')->all())->toBe([$kelantan->id]);
+});
+
+test('perincian proses cawangan pembangunan follows the confirmed process order within the same day', function () {
+    $premise = 'AADK Hulu Terengganu (Kurang 3 bulan)';
+    $contract = new RentalContract([
+        'hq_jrp_checklist' => [
+            HqJrpChecklist::AADK_SUBMIT_BPH => true,
+            HqJrpChecklist::AADK_RECEIVE_BPH_APPROVAL => true,
+            'dates' => [
+                HqJrpChecklist::AADK_SUBMIT_BPH => '2026-12-01',
+                HqJrpChecklist::AADK_RECEIVE_BPH_APPROVAL => '2026-12-01',
+            ],
+        ],
+    ]);
+    $contract->setRelation('processLogs', collect([
+        new ProcessLog([
+            'tarikh_tindakan' => '2025-11-20',
+            'keterangan' => 'Emel penjelasan pengabaian permohonan pelanjutan telah dihantar kepada AADK Negeri.',
+        ]),
+    ]));
+
+    $log = function (string $at, string $description): ActivityLog {
+        return new ActivityLog([
+            'description' => $description,
+            'created_at' => Carbon::parse($at),
+        ]);
+    };
+
+    $lines = ContractNegeriReport::chronologyLines($contract, collect([
+        $log('2026-12-01 08:00:00', "Permohonan Lanjutan untuk premis {$premise} dicipta daripada kontrak sedia ada."),
+        $log('2026-12-01 09:00:00', "Draf permohonan premis {$premise} dikemaskini."),
+        $log('2026-12-01 10:00:00', "Langkah tindakan 1 untuk premis {$premise} disimpan."),
+        $log('2026-12-01 11:00:00', "Langkah tindakan 3 untuk premis {$premise} disimpan."),
+        $log('2026-12-01 12:00:00', "Permohonan premis {$premise} dihantar kepada Ibu Pejabat untuk semakan."),
+        $log('2026-12-01 13:00:00', "Checklist JRP bagi premis {$premise} dikemaskini."),
+        $log('2026-12-01 14:00:00', "Permohonan premis {$premise} diteruskan ke penyediaan draf perjanjian oleh Ibu Pejabat."),
+        $log('2026-12-02 08:00:00', "Draf perjanjian premis {$premise} dimuat naik (Semakan PUU 1)."),
+        $log('2026-12-02 09:00:00', "Semakan PUU premis {$premise} dibatalkan (Semakan PUU 1). Dokumen pindaan PUU SURAT.pdf dikembalikan kepada Negeri."),
+        $log('2026-12-02 10:00:00', "Draf perjanjian premis {$premise} dimuat naik (Semakan PUU 2)."),
+        $log('2026-12-02 11:00:00', "Semakan PUU premis {$premise} diluluskan (Semakan PUU 2). Dokumen lulus PUU Manual.pdf dimuat naik."),
+        $log('2026-12-02 12:00:00', "Pengesahan draf negeri bagi premis {$premise} dikemaskini."),
+        $log('2026-12-02 13:00:00', "Draf akhir premis {$premise} dikembalikan kepada Cawangan Pembangunan AADK oleh Negeri."),
+        $log('2026-12-02 14:00:00', "Pengesahan draf Ibu Pejabat bagi premis {$premise} dikemaskini."),
+        $log('2026-12-02 15:00:00', "Perjanjian premis {$premise} dihantar kepada Negeri untuk mati setem."),
+        $log('2026-12-02 16:00:00', "Pengesahan mati setem negeri bagi premis {$premise} dikemaskini."),
+        $log('2026-12-02 17:00:00', "Perjanjian premis {$premise} dihantar ke Ibu Pejabat selepas mati setem."),
+        $log('2026-12-02 18:00:00', "Pengesahan mati setem Ibu Pejabat bagi premis {$premise} dikemaskini."),
+        $log('2026-12-03 09:00:00', "Perjanjian premis {$premise} diselesaikan oleh Ibu Pejabat dan dimasukkan ke dalam Senarai Kontrak Sewaan."),
+    ]));
+
+    $line = fn (string $date, string $text): string => $date.' – '.$text;
+    $submitBph = HqJrpChecklist::definitions()[HqJrpChecklist::AADK_SUBMIT_BPH];
+    $receiveBph = HqJrpChecklist::definitions()[HqJrpChecklist::AADK_RECEIVE_BPH_APPROVAL];
+
+    expect($lines)->toBe([
+        $line('20/11/2025', 'Emel penjelasan pengabaian permohonan pelanjutan telah dihantar kepada AADK Negeri.'),
+        $line('01/12/2026', "Langkah tindakan 1 untuk premis {$premise} disimpan."),
+        $line('01/12/2026', "Draf permohonan premis {$premise} dikemaskini."),
+        $line('01/12/2026', "Permohonan Lanjutan untuk premis {$premise} dicipta daripada kontrak sedia ada."),
+        $line('01/12/2026', "Langkah tindakan 3 untuk premis {$premise} disimpan."),
+        $line('01/12/2026', "Permohonan premis {$premise} dihantar kepada Ibu Pejabat untuk semakan."),
+        $line('01/12/2026', "Checklist JRP bagi premis {$premise} dikemaskini."),
+        $line('01/12/2026', $submitBph),
+        $line('01/12/2026', $receiveBph),
+        $line('01/12/2026', "Permohonan premis {$premise} diteruskan ke penyediaan draf perjanjian oleh Ibu Pejabat."),
+        $line('02/12/2026', "Draf perjanjian premis {$premise} dimuat naik (Semakan PUU 1)."),
+        $line('02/12/2026', "Semakan PUU premis {$premise} dibatalkan (Semakan PUU 1). Dokumen pindaan PUU SURAT.pdf dikembalikan kepada Negeri."),
+        $line('02/12/2026', "Draf perjanjian premis {$premise} dimuat naik (Semakan PUU 2)."),
+        $line('02/12/2026', "Semakan PUU premis {$premise} diluluskan (Semakan PUU 2). Dokumen lulus PUU Manual.pdf dimuat naik."),
+        $line('02/12/2026', "Pengesahan draf negeri bagi premis {$premise} dikemaskini."),
+        $line('02/12/2026', "Draf akhir premis {$premise} dikembalikan kepada Cawangan Pembangunan AADK oleh Negeri."),
+        $line('02/12/2026', "Pengesahan draf Ibu Pejabat bagi premis {$premise} dikemaskini."),
+        $line('02/12/2026', "Perjanjian premis {$premise} dihantar kepada Negeri untuk mati setem."),
+        $line('02/12/2026', "Pengesahan mati setem negeri bagi premis {$premise} dikemaskini."),
+        $line('02/12/2026', "Perjanjian premis {$premise} dihantar ke Ibu Pejabat selepas mati setem."),
+        $line('02/12/2026', "Pengesahan mati setem Ibu Pejabat bagi premis {$premise} dikemaskini."),
+        $line('03/12/2026', "Perjanjian premis {$premise} diselesaikan oleh Ibu Pejabat dan dimasukkan ke dalam Senarai Kontrak Sewaan."),
+    ]);
 });
 
 test('laporan kontrak mengikut negeri marks applications not yet received', function () {
