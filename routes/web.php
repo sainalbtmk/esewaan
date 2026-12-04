@@ -13,6 +13,7 @@ use App\Http\Controllers\ContractFollowUpController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KontrakSewaanController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PremiseWorkbookImportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RentalApplicationController;
 use App\Http\Controllers\ReportController;
@@ -90,6 +91,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 Route::middleware(['auth', 'admin.hq'])->group(function () {
     Route::get('/pengguna/log-audit', [AuditLogController::class, 'index'])->name('users.audit-log');
     Route::get('/pengguna/log-audit/pdf', [AuditLogController::class, 'exportPdf'])->name('users.audit-log.pdf');
+    Route::get('/pengguna/log-audit/import-premis', [PremiseWorkbookImportController::class, 'create'])->name('users.audit-log.import');
+    Route::post('/pengguna/log-audit/import-premis', [PremiseWorkbookImportController::class, 'store'])
+        ->name('users.audit-log.import.store')
+        ->middleware('throttle:form-actions');
     Route::patch('/pengguna/{user}/status', [UserController::class, 'toggleStatus'])->name('users.toggle-status')->middleware('throttle:form-actions');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');

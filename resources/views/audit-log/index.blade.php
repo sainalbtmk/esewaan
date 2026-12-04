@@ -10,6 +10,16 @@
         Log audit ini untuk paparan sahaja. Rekod tidak boleh dikemaskini atau dipadam.
     </div>
 
+    @if(\App\Support\PremiseImportAccess::allows(auth()->user()))
+        <a href="{{ route('users.audit-log.import') }}" class="glass-card flex items-center justify-between gap-4 p-4">
+            <span>
+                <span class="block text-sm font-medium text-slate-800">Import Data Premis</span>
+                <span class="mt-1 block text-xs text-slate-500">Muat naik fail Excel pangkalan data premis sewaan.</span>
+            </span>
+            <span class="glass-btn-primary rounded-xl px-4 py-2 text-sm font-medium">Buka</span>
+        </a>
+    @endif
+
     <form method="GET" action="{{ route('users.audit-log.pdf') }}" class="glass-card p-4">
         <p class="text-sm font-medium text-slate-800">Cetak mengikut tarikh</p>
         <p class="mt-1 text-xs text-slate-500">PDF memaparkan aktiviti yang bermula dalam julat tarikh ini, mengikut waktu Malaysia.</p>

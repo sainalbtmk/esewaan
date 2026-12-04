@@ -169,6 +169,7 @@ class ActivityLog extends Model
             'follow_up_application_reverted' => 'Permohonan susulan dibatalkan',
             'report_exported' => 'Laporan dimuat turun',
             'audit_log_printed' => 'Log audit dicetak',
+            'premise_workbook_imported' => 'Import pangkalan data premis',
         ];
     }
 

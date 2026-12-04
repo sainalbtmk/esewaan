@@ -18,6 +18,11 @@
             <a href="{{ route('users.audit-log') }}" class="sidebar-nav-sublink {{ request()->routeIs('users.audit-log') ? 'is-active' : '' }}">
                 Log Audit
             </a>
+            @if(\App\Support\PremiseImportAccess::allows(auth()->user()))
+                <a href="{{ route('users.audit-log.import') }}" class="sidebar-nav-sublink {{ request()->routeIs('users.audit-log.import') ? 'is-active' : '' }}">
+                    Import Data Premis
+                </a>
+            @endif
         @endif
     </div>
 </details>
