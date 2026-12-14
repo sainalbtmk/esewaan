@@ -1809,6 +1809,50 @@ test('admin hq reject puu review returns application to penyediaan draf with nex
         ->and(Storage::disk('local')->exists($amendment->path))->toBeTrue();
 });
 
+test('kuiri puu status list shows kuiri puu instead of pindaan berdasarkan puu', function () {
+    $admin = User::factory()->create(['role' => 'admin_hq']);
+    $contract = createStatusListContract('Perak', RentalContract::WORKFLOW_PINDAAN_BERDASARKAN_PUU);
+    $contract->update([
+        'semakan_count' => 1,
+        'kategori_permohonan' => ApplicationCategories::LANJUTAN,
+    ]);
+
+    ContractDocument::query()->create([
+        'contract_id' => $contract->id,
+        'nama_fail' => 'kuiri-puu.pdf',
+        'path' => 'contract-documents/kuiri-puu.pdf',
+        'jenis' => ContractDocument::JENIS_DRAF_PERJANJIAN,
+        'semakan_round' => 1,
+        'semakan_status' => ContractDocument::SEMAKAN_DIBATALKAN,
+    ]);
+
+    $other = createStatusListContract('Kedah', RentalContract::WORKFLOW_SEMAKAN_PUU);
+
+    expect($contract->fresh()->applicationStatusLabel())->toBe(RentalContract::KUIRI_PUU_STATUS_LABEL)
+        ->and($contract->fresh()->workflowLabel())->toBe(RentalContract::KUIRI_PUU_STATUS_LABEL);
+
+    $list = $this->actingAs($admin)
+        ->get(route('status-permohonan.index', [
+            'status_tindakan' => StatusTindakan::KUIRI_PUU,
+        ]));
+
+    $list->assertSuccessful()
+        ->assertSee('Senarai projek bagi status')
+        ->assertSee(RentalContract::KUIRI_PUU_STATUS_LABEL)
+        ->assertDontSee('Pindaan Berdasarkan PUU');
+
+    expect($list->viewData('contracts')->pluck('id')->all())
+        ->toContain($contract->id)
+        ->not->toContain($other->id);
+
+    $search = $this->actingAs($admin)
+        ->get(route('status-permohonan.index', ['search' => 'Kuiri PUU']));
+
+    expect($search->viewData('contracts')->pluck('id')->all())
+        ->toContain($contract->id)
+        ->not->toContain($other->id);
+});
+
 test('admin hq reject puu review requires a pdf within the draft size limit', function () {
     Storage::fake('local');
     $admin = User::factory()->create(['role' => 'admin_hq']);

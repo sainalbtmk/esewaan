@@ -65,6 +65,8 @@ it('imports premise workbook rows and updates them when the file is imported aga
 
     expect($kuiri->workflow_tahap)->toBe(RentalContract::WORKFLOW_PINDAAN_BERDASARKAN_PUU)
         ->and(RentalStatusReport::placement($kuiri)['rumusan'])->toBe('Kuiri PUU')
+        ->and($kuiri->applicationStatusLabel())->toBe('Kuiri PUU')
+        ->and($kuiri->workflowLabel())->toBe('Kuiri PUU')
         ->and($kuiri->documents()->count())->toBe(1);
 
     $bph = RentalContract::query()->where('no_fail_rujukan', 'PREMIS/2026/004')->first();

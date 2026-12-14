@@ -291,34 +291,54 @@ test('dashboard colors remaining months of three and below red and four to eight
         'Perlis',
         now()->addMonths(8)->toDateString(),
     );
+    $eight->premise->update(['nama_ptj' => 'AADK Baki Lapan']);
     $overdue = createDashboardContract(
         RentalContract::WORKFLOW_MENUNGGU_SEMAKAN_NEGERI,
         'Perlis',
         now()->subMonth()->toDateString(),
     );
 
+    $nine = createDashboardContract(
+        RentalContract::WORKFLOW_MENUNGGU_SEMAKAN_NEGERI,
+        'Perlis',
+        now()->addMonths(9)->toDateString(),
+    );
+    $nine->premise->update(['nama_ptj' => 'AADK Baki Sembilan']);
+
     expect(RentalStatusReport::bakiBulan($three->fresh()))->toBe(3)
         ->and(RentalStatusReport::isBakiBulanRed($three->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanYellow($three->fresh()))->toBeFalse()
+        ->and(RentalStatusReport::bakiBulanLabel($three->fresh()))->toBe('Kurang 8 Bulan')
         ->and(RentalStatusReport::bakiBulan($four->fresh()))->toBe(4)
         ->and(RentalStatusReport::isBakiBulanYellow($four->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanRed($four->fresh()))->toBeFalse()
+        ->and(RentalStatusReport::bakiBulanLabel($four->fresh()))->toBe('Kurang 8 Bulan')
         ->and(RentalStatusReport::bakiBulan($eight->fresh()))->toBe(8)
         ->and(RentalStatusReport::isBakiBulanYellow($eight->fresh()))->toBeTrue()
+        ->and(RentalStatusReport::bakiBulanLabel($eight->fresh()))->toBe('Kurang 8 Bulan')
         ->and(RentalStatusReport::isBakiBulanRed($overdue->fresh()))->toBeTrue()
-        ->and(RentalStatusReport::isBakiBulanYellow($overdue->fresh()))->toBeFalse();
+        ->and(RentalStatusReport::isBakiBulanYellow($overdue->fresh()))->toBeFalse()
+        ->and(RentalStatusReport::bakiBulanLabel($overdue->fresh()))->toBe('Kurang 8 Bulan')
+        ->and(RentalStatusReport::bakiBulanLabel($nine->fresh()))->toBe('9 Bulan');
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertSuccessful()
         ->assertSeeInOrder([
             'AADK Baki Tiga',
             'bg-red-600',
-            '3 Bulan',
+            'Kurang 8 Bulan',
             'AADK Baki Empat',
             'bg-amber-400',
-            '4 Bulan',
+            'Kurang 8 Bulan',
+            'AADK Baki Lapan',
+            'bg-amber-400',
+            'Kurang 8 Bulan',
         ], false);
+
+    expect($response->viewData('portfolio')['urgentRows']->pluck('id'))
+        ->toContain($three->id, $four->id, $eight->id, $overdue->id)
+        ->not->toContain($nine->id);
 });
 
 test('dashboard portfolio is scoped to the negeri admin', function () {

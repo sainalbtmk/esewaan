@@ -186,6 +186,8 @@ class RentalContract extends Model
 
     public const WORKFLOW_PINDAAN_BERDASARKAN_PUU = 'pindaan_berdasarkan_puu';
 
+    public const KUIRI_PUU_STATUS_LABEL = 'Kuiri PUU';
+
     public const WORKFLOW_DRAF_PERJANJIAN_LULUS = 'draf_perjanjian_lulus';
 
     public const DRAF_LULUS_STATUS_LABEL = 'Draf Perjanjian dikembalikan ke Pentadbir Negeri untuk dapatkan Tandatangan Pemilik Premis';
@@ -691,7 +693,7 @@ class RentalContract extends Model
     public function penyediaanDrafStatusLabel(): string
     {
         return (int) $this->semakan_count > 0
-            ? 'Kuiri PUU'
+            ? self::KUIRI_PUU_STATUS_LABEL
             : 'Penyediaan Draf Perjanjian';
     }
 
@@ -1028,7 +1030,7 @@ class RentalContract extends Model
             self::WORKFLOW_MENUNGGU_SEMAKAN_NEGERI => 'Menunggu semakan pentadbir negeri',
             self::WORKFLOW_PENYEDIAAN_DRAF_PERJANJIAN => $this->penyediaanDrafStatusLabel(),
             self::WORKFLOW_SEMAKAN_PUU => 'Semakan PUU',
-            self::WORKFLOW_PINDAAN_BERDASARKAN_PUU => 'Pindaan Berdasarkan PUU',
+            self::WORKFLOW_PINDAAN_BERDASARKAN_PUU => self::KUIRI_PUU_STATUS_LABEL,
             self::WORKFLOW_DRAF_PERJANJIAN_LULUS => self::DRAF_LULUS_STATUS_LABEL,
             self::WORKFLOW_DRAF_DIKEMBALIKAN_HQ => self::DRAF_DIKEMBALIKAN_HQ_STATUS_LABEL,
             self::WORKFLOW_MATI_SETEM => 'Menunggu Mati Setem',
@@ -1096,7 +1098,7 @@ class RentalContract extends Model
             self::WORKFLOW_MENUNGGU_SEMAKAN_NEGERI => 'Menunggu semakan pentadbir negeri',
             self::WORKFLOW_PENYEDIAAN_DRAF_PERJANJIAN => $this->penyediaanDrafStatusLabel(),
             self::WORKFLOW_SEMAKAN_PUU => 'Semakan PUU',
-            self::WORKFLOW_PINDAAN_BERDASARKAN_PUU => 'Pindaan Berdasarkan PUU',
+            self::WORKFLOW_PINDAAN_BERDASARKAN_PUU => self::KUIRI_PUU_STATUS_LABEL,
             self::WORKFLOW_DRAF_PERJANJIAN_LULUS => self::DRAF_LULUS_STATUS_LABEL,
             self::WORKFLOW_DRAF_DIKEMBALIKAN_HQ => self::DRAF_DIKEMBALIKAN_HQ_STATUS_LABEL,
             self::WORKFLOW_MATI_SETEM => 'Menunggu Mati Setem',

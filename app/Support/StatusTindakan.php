@@ -81,7 +81,7 @@ class StatusTindakan
             ],
             [
                 'key' => self::KUIRI_PUU,
-                'label' => 'Kuiri PUU',
+                'label' => RentalContract::KUIRI_PUU_STATUS_LABEL,
             ],
             [
                 'key' => self::PINDAAN_SYOR_PUU_TANDATANGAN_PEMILIK,
@@ -141,7 +141,7 @@ class StatusTindakan
             'Pertimbangan KE' => self::PERTIMBANGAN_KE,
             'Pertimbangan BPH' => self::PERTIMBANGAN_BPH_SUPS,
             'Semakan PUU' => self::SEMAKAN_PUU,
-            'Kuiri PUU' => self::KUIRI_PUU,
+            RentalContract::KUIRI_PUU_STATUS_LABEL => self::KUIRI_PUU,
             'Sedia Draf Perjanjian' => self::SEDIA_DRAF_PERJANJIAN,
             'Pinda Perjanjian', 'Tandatangan Pemilik Premis' => self::PINDAAN_SYOR_PUU_TANDATANGAN_PEMILIK,
             'Tandatangan Penyewa (AADK)' => self::TANDATANGAN_PENYEWA_AADK,

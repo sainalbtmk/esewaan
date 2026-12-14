@@ -141,6 +141,7 @@ class RentalContractListSearch
     {
         return [
             RentalContract::WORKFLOW_SEMAKAN_PUU => 'Semakan PUU',
+            RentalContract::WORKFLOW_PINDAAN_BERDASARKAN_PUU => RentalContract::KUIRI_PUU_STATUS_LABEL,
             RentalContract::WORKFLOW_DRAF_PERJANJIAN_LULUS => RentalContract::DRAF_LULUS_STATUS_LABEL,
             RentalContract::WORKFLOW_DRAF_DIKEMBALIKAN_HQ => RentalContract::DRAF_DIKEMBALIKAN_HQ_STATUS_LABEL,
             RentalContract::WORKFLOW_MENUNGGU_PROCEED_NEGERI => 'Menunggu langkah tindakan',
