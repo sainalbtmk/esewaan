@@ -192,24 +192,6 @@ class RentalStatusReport
     }
 
     /**
-     * Dashboard label for the urgent-action table. Eight months and under share one phrase.
-     */
-    public static function bakiBulanLabel(RentalContract $contract): string
-    {
-        $months = self::bakiBulan($contract);
-
-        if ($months === null) {
-            return '–';
-        }
-
-        if ($months <= 8) {
-            return 'Kurang 8 Bulan';
-        }
-
-        return $months.' Bulan';
-    }
-
-    /**
      * Dashboard pie slice. A contract that is still in force stays
      * "berkuatkuasa", including when its follow-up is already with Ibu Pejabat.
      * The eight-month and overdue contracts that have not sent that follow-up

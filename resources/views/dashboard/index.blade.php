@@ -165,6 +165,9 @@
                         </thead>
                         <tbody>
                             @forelse($portfolio['urgentRows'] ?? [] as $index => $contract)
+                                @php
+                                    $bakiBulan = \App\Support\RentalStatusReport::bakiBulan($contract);
+                                @endphp
                                 <tr class="border-b border-slate-100 align-top">
                                     <td class="px-2 py-2 text-slate-500">{{ $index + 1 }}</td>
                                     <td class="px-2 py-2 text-slate-800">{{ $contract->premise?->negeri ?? '–' }}</td>
@@ -173,10 +176,10 @@
                                     </td>
                                     <td class="px-2 py-2">
                                         <span @class([
-                                            'inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-bold',
+                                            'inline-flex rounded px-2 py-1 text-xs font-bold',
                                             'bg-red-600 text-white' => \App\Support\RentalStatusReport::isBakiBulanRed($contract),
                                             'bg-amber-400 text-slate-900' => \App\Support\RentalStatusReport::isBakiBulanYellow($contract),
-                                        ])>{{ \App\Support\RentalStatusReport::bakiBulanLabel($contract) }}</span>
+                                        ])>{{ $bakiBulan === null ? '–' : $bakiBulan.' Bulan' }}</span>
                                     </td>
                                     <td class="px-2 py-2 text-slate-700">Belum Terima Permohonan</td>
                                 </tr>

@@ -308,18 +308,18 @@ test('dashboard colors remaining months of three and below red and four to eight
     expect(RentalStatusReport::bakiBulan($three->fresh()))->toBe(3)
         ->and(RentalStatusReport::isBakiBulanRed($three->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanYellow($three->fresh()))->toBeFalse()
-        ->and(RentalStatusReport::bakiBulanLabel($three->fresh()))->toBe('Kurang 8 Bulan')
+        ->and(RentalStatusReport::isUrgentFollowUp($three->fresh()))->toBeTrue()
         ->and(RentalStatusReport::bakiBulan($four->fresh()))->toBe(4)
         ->and(RentalStatusReport::isBakiBulanYellow($four->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanRed($four->fresh()))->toBeFalse()
-        ->and(RentalStatusReport::bakiBulanLabel($four->fresh()))->toBe('Kurang 8 Bulan')
         ->and(RentalStatusReport::bakiBulan($eight->fresh()))->toBe(8)
         ->and(RentalStatusReport::isBakiBulanYellow($eight->fresh()))->toBeTrue()
-        ->and(RentalStatusReport::bakiBulanLabel($eight->fresh()))->toBe('Kurang 8 Bulan')
+        ->and(RentalStatusReport::isUrgentFollowUp($eight->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanRed($overdue->fresh()))->toBeTrue()
         ->and(RentalStatusReport::isBakiBulanYellow($overdue->fresh()))->toBeFalse()
-        ->and(RentalStatusReport::bakiBulanLabel($overdue->fresh()))->toBe('Kurang 8 Bulan')
-        ->and(RentalStatusReport::bakiBulanLabel($nine->fresh()))->toBe('9 Bulan');
+        ->and(RentalStatusReport::isUrgentFollowUp($overdue->fresh()))->toBeTrue()
+        ->and(RentalStatusReport::bakiBulan($nine->fresh()))->toBe(9)
+        ->and(RentalStatusReport::isUrgentFollowUp($nine->fresh()))->toBeFalse();
 
     $response = $this->actingAs($admin)
         ->get(route('dashboard'))
@@ -327,13 +327,13 @@ test('dashboard colors remaining months of three and below red and four to eight
         ->assertSeeInOrder([
             'AADK Baki Tiga',
             'bg-red-600',
-            'Kurang 8 Bulan',
+            '3 Bulan',
             'AADK Baki Empat',
             'bg-amber-400',
-            'Kurang 8 Bulan',
+            '4 Bulan',
             'AADK Baki Lapan',
             'bg-amber-400',
-            'Kurang 8 Bulan',
+            '8 Bulan',
         ], false);
 
     expect($response->viewData('portfolio')['urgentRows']->pluck('id'))
